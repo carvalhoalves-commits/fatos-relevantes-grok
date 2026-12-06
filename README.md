@@ -1,5 +1,37 @@
 # fatos-relevantes-grok
 
+[![CI](https://github.com/carvalhoalves-commits/fatos-relevantes-grok/actions/workflows/ci.yml/badge.svg)](https://github.com/carvalhoalves-commits/fatos-relevantes-grok/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.9%2B-blue) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) ![Built with Grok](https://img.shields.io/badge/built%20with-Grok%20(xAI)-black)
+
+**Turns Brazilian listed companies' material-fact filings (CVM open data) into a structured digest with the Grok API.**
+
+### The problem
+Every day, B3-listed companies file *fatos relevantes* (material facts) with the CVM, Brazil's SEC. They are long PDFs in legal Portuguese. Investors and lawyers need to know quickly: what happened, what kind of event it is, and whether it may matter to shareholders.
+
+### How Grok is used
+1. Downloads the official **CVM IPE open dataset** (`dados.cvm.gov.br`), filters material facts by ticker (PETR4, VALE3, BBAS3, ITUB4…), CNPJ or company name and date, with local cache and retries.
+2. Optionally extracts the filing text (PDF via `pypdf`).
+3. Sends it to **Grok (`grok-4.7`) via the xAI Chat Completions API** with `response_format: json_object` and a packaged prompt ([`prompts/resumo.txt`](src/fatos_relevantes_grok/prompts/resumo.txt)) asking for a ≤5-line summary, event type, possible shareholder impact with justification, and caveats.
+4. Outputs a Markdown digest and JSON. An **offline mode** uses a local heuristic classifier so it runs without a key.
+
+### Try it in 30 seconds (no API key needed)
+```bash
+git clone https://github.com/carvalhoalves-commits/fatos-relevantes-grok.git && cd fatos-relevantes-grok
+python -m pip install -e ".[dev]"
+fatos-relevantes-grok resumir --offline --sem-documento --arquivo examples/ipe-ficticio.csv \
+  --de 2026-03-01 --ate 2026-04-30 --empresa Aurora --markdown
+# live data + Grok: export XAI_API_KEY=... && fatos-relevantes-grok resumir --ticker VALE3 --de 2026-11-01
+```
+Sample digest (fictitious data): [`examples/output/aurora-digest.md`](examples/output/aurora-digest.md) · JSON: [`aurora-digest.json`](examples/output/aurora-digest.json)
+
+### Built with Grok
+Designed, coded, tested and documented together with Grok (Grok Bot).
+
+> **Not investment advice** (CVM Resolution 20/2021). Always read the original filing. Full documentation in Portuguese below.
+
+---
+
+## Português
+
 Biblioteca e ferramenta de linha de comando em Python 3 que busca **fatos
 relevantes** de companhias abertas nos [dados abertos da CVM](https://dados.cvm.gov.br/dataset/cia_aberta-doc-ipe)
 (conjunto IPE — Documentos periódicos e eventuais), opcionalmente lê o texto
@@ -17,15 +49,6 @@ são gerados por um modelo de linguagem (ou, no modo offline, por regras
 heurísticas) e podem conter erros. Confira o documento original publicado
 pela companhia nos sistemas da CVM/B3 antes de qualquer decisão.
 
-## English summary
-
-`fatos-relevantes-grok` is a Python 3 library and CLI that fetches Brazilian
-listed companies' *fatos relevantes* (material facts) from CVM open data
-(IPE dataset at `dados.cvm.gov.br`), optionally extracts the linked document
-text, and calls the xAI Grok API for a short Portuguese summary, event type,
-possible shareholder impact and caveats. It has caching, retries and a fully
-offline mock mode for tests. This is **not investment advice** under CVM
-Resolution 20/2021. Always read the official filing.
 
 ## Dados da CVM
 
