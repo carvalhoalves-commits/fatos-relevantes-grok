@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fatos-relevantes-grok"
+version = "0.1.0"
+description = "Resume fatos relevantes de companhias da B3 com a API do Grok e os dados abertos da CVM."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Rafael Carvalho-Alves" }]
+requires-python = ">=3.9"
+keywords = [
+    "grok",
+    "xai",
+    "b3",
+    "cvm",
+    "fintech",
+    "mercado-financeiro",
+    "fato-relevante",
+    "dados-abertos",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+]
+dependencies = []
+
+[project.optional-dependencies]
+pdf = ["pypdf>=4.0"]
+dev = ["pytest>=7.0", "pypdf>=4.0"]
+
+[project.scripts]
+fatos-relevantes-grok = "fatos_relevantes_grok.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/carvalhoalves-commits/fatos-relevantes-grok"
+Issues = "https://github.com/carvalhoalves-commits/fatos-relevantes-grok/issues"
+FonteCVM = "https://dados.cvm.gov.br/dataset/cia_aberta-doc-ipe"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fatos_relevantes_grok = ["py.typed", "prompts/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

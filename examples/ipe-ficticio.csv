@@ -1,0 +1,6 @@
+CNPJ_Companhia;Nome_Companhia;Codigo_CVM;Data_Referencia;Categoria;Tipo;Especie;Assunto;Data_Entrega;Tipo_Apresentacao;Protocolo_Entrega;Versao;Link_Download
+12.345.678/0001-90;COMPANHIA FICTICIA AURORA S.A.;99999;2026-03-10;Fato Relevante;;;Pagamento de Juros sobre Capital Proprio (JCP);2026-03-11;AP - Apresentacao;099999IPE110320260000000001-00;1;https://example.invalid/doc/aurora-jcp
+12.345.678/0001-90;COMPANHIA FICTICIA AURORA S.A.;99999;2026-04-02;Fato Relevante;;;Projecoes para o exercicio de 2026;2026-04-03;AP - Apresentacao;099999IPE030420260000000002-00;1;https://example.invalid/doc/aurora-guidance
+98.765.432/0001-10;BANCO FICTICIO HORIZONTE S.A.;88888;2026-03-15;Fato Relevante;;;Aquisicao de participacao na Empresa Nova Ltda.;2026-03-16;AP - Apresentacao;088888IPE160320260000000003-00;1;https://example.invalid/doc/horizonte-ma
+98.765.432/0001-10;BANCO FICTICIO HORIZONTE S.A.;88888;2026-03-15;Comunicado ao Mercado;;;Esclarecimento sobre noticias;2026-03-16;AP - Apresentacao;088888IPE160320260000000004-00;1;https://example.invalid/doc/horizonte-comunicado
+12.345.678/0001-90;COMPANHIA FICTICIA AURORA S.A.;99999;2025-12-20;Fato Relevante;;;Aumento de capital;2025-12-21;AP - Apresentacao;099999IPE211220250000000005-00;1;https://example.invalid/doc/aurora-capital

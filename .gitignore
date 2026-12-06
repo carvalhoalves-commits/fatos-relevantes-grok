@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+.env
+.env.*
+*.pyo
+
+# Cache local da CVM / documentos
+.cache/
+
+# Editores e sistema
+.idea/
+.vscode/
+.DS_Store
+*~

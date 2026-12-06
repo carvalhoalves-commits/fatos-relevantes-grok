@@ -1,0 +1,161 @@
+# fatos-relevantes-grok
+
+Biblioteca e ferramenta de linha de comando em Python 3 que busca **fatos
+relevantes** de companhias abertas nos [dados abertos da CVM](https://dados.cvm.gov.br/dataset/cia_aberta-doc-ipe)
+(conjunto IPE — Documentos periódicos e eventuais), opcionalmente lê o texto
+do documento ligado ao registro e pede à **API do Grok** (xAI) um resumo
+estruturado em português: até cinco linhas, tipo do evento, possível impacto
+para o acionista (com justificativa) e pontos de atenção.
+
+O resultado sai em um digest Markdown e em JSON. O modo `--offline` não chama
+a API: usa um classificador local, útil para testes e para o CSV fictício
+deste repositório.
+
+**Este programa não é recomendação de investimento.** Não constitui relatório
+de análise nem consultoria prevista na Resolução CVM nº 20/2021. Os resumos
+são gerados por um modelo de linguagem (ou, no modo offline, por regras
+heurísticas) e podem conter erros. Confira o documento original publicado
+pela companhia nos sistemas da CVM/B3 antes de qualquer decisão.
+
+## English summary
+
+`fatos-relevantes-grok` is a Python 3 library and CLI that fetches Brazilian
+listed companies' *fatos relevantes* (material facts) from CVM open data
+(IPE dataset at `dados.cvm.gov.br`), optionally extracts the linked document
+text, and calls the xAI Grok API for a short Portuguese summary, event type,
+possible shareholder impact and caveats. It has caching, retries and a fully
+offline mock mode for tests. This is **not investment advice** under CVM
+Resolution 20/2021. Always read the official filing.
+
+## Dados da CVM
+
+Os arquivos anuais estão em:
+
+`https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/IPE/DADOS/ipe_cia_aberta_YYYY.zip`
+
+Dentro de cada ZIP há o CSV `ipe_cia_aberta_YYYY.csv` (ISO-8859-1, separado
+por ponto e vírgula). A ferramenta filtra a categoria `Fato Relevante` e a
+**data de entrega** no intervalo pedido. Também aceita CNPJ, nome da
+companhia ou um ticker conhecido (PETR4, VALE3, BBAS3, ITUB4 e outros
+tickers líquidos mapeados no código). O mapa de tickers é um recorte de
+conveniência, conferido no IPE 2026; o CNPJ é a chave oficial.
+
+O download do ZIP e, se pedido, do PDF no `Link_Download` usa cache local,
+tempo limite e novas tentativas em erros transitórios. A extração de texto
+de PDF é opcional e depende do pacote `pypdf` (`pip install 'fatos-relevantes-grok[pdf]'`).
+
+Metadados: [dicionário IPE](https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/IPE/META/meta_ipe_cia_aberta.txt).
+Os dados da CVM são publicados sob a licença ODbL.
+
+## Instalação
+
+É preciso o Python 3.9 ou superior.
+
+```bash
+git clone https://github.com/carvalhoalves-commits/fatos-relevantes-grok.git
+cd fatos-relevantes-grok
+python -m pip install -e ".[dev]"
+# opcional, para ler PDFs:
+python -m pip install -e ".[pdf]"
+```
+
+Para o modo online, defina a chave da API do Grok (xAI), obtida em
+[console.x.ai](https://console.x.ai):
+
+```bash
+export XAI_API_KEY="sua-chave"
+```
+
+Não grave a chave no repositório. O arquivo `.env` está no `.gitignore`.
+
+O modelo padrão é `grok-4.7`. Para trocar:
+
+```bash
+export XAI_MODEL="grok-4.7"
+# ou
+fatos-relevantes-grok resumir --model grok-4.7 --de 2026-01-01 --ticker PETR4
+```
+
+## Uso na linha de comando
+
+```bash
+# Fatos de uma companhia no período (chama a API do Grok)
+fatos-relevantes-grok resumir --de 2026-01-01 --ate 2026-03-31 --ticker PETR4
+
+# Por CNPJ ou por nome
+fatos-relevantes-grok resumir --de 2026-01-01 --cnpj 33.000.167/0001-01
+fatos-relevantes-grok resumir --de 2026-01-01 --empresa Petrobras
+
+# Sem baixar o PDF; apenas metadados da CVM
+fatos-relevantes-grok resumir --de 2026-01-01 --ticker VALE3 --sem-documento
+
+# CSV local, sem rede (recomendado para o exemplo fictício)
+fatos-relevantes-grok resumir --offline --sem-documento \
+  --arquivo examples/ipe-ficticio.csv \
+  --de 2026-03-01 --ate 2026-04-30 --empresa Aurora --markdown
+
+# Apenas JSON
+fatos-relevantes-grok resumir --offline --arquivo examples/ipe-ficticio.csv \
+  --de 2026-03-01 --ate 2026-04-30 --json
+```
+
+Códigos de saída: `0` sucesso; `2` erro de uso ou de dados; `1` falha na API.
+O padrão `--limite 20` evita mandar dezenas de documentos à API de uma vez;
+use `--limite 0` para não limitar.
+
+## Uso como biblioteca
+
+```python
+import os
+from datetime import date
+from fatos_relevantes_grok import HttpGrokClient, MockGrokClient, resolver, resumir
+
+# Modo offline, CSV local, sem rede
+digest = resumir(
+    cliente=MockGrokClient(),
+    arquivo="examples/ipe-ficticio.csv",
+    de=date(2026, 3, 1),
+    ate=date(2026, 4, 30),
+    nome="Aurora",
+    baixar_documentos=False,
+)
+print(digest.markdown())
+print(digest.json())
+
+# Modo online
+empresa = resolver("BBAS3")
+cliente = HttpGrokClient(api_key=os.environ["XAI_API_KEY"])
+digest = resumir(
+    cliente=cliente,
+    de=date(2026, 1, 1),
+    ate=date(2026, 3, 31),
+    empresa=empresa,
+)
+```
+
+A chamada HTTP vai para `https://api.x.ai/v1/chat/completions`, com
+`response_format: json_object`, tentativas em caso de erro transitório
+(HTTP 429/5xx ou tempo esgotado) e tempo limite configurável
+(`--timeout`, `--retries`).
+
+## Aviso (Resolução CVM nº 20/2021)
+
+O output desta ferramenta **não é recomendação de investimento**, relatório
+de análise de valores mobiliários nem consultoria, nos termos da Resolução
+CVM nº 20/2021. Não recomenda compra, venda ou manutenção de qualquer valor
+mobiliário. Quem utiliza o programa é responsável por conferir o fato
+relevante original e, se for o caso, consultar um profissional habilitado.
+
+## Feito com Grok
+
+Este projeto foi desenvolvido com a ajuda do Grok (assistente Grok Bot): a
+concepção da ferramenta, o prompt de resumo, a integração com a API do Grok
+(xAI), a leitura dos dados abertos da CVM, os testes e a documentação foram
+elaborados em colaboração com o assistente. Em modo online, a própria
+ferramenta consulta a API do Grok para resumir cada fato; a busca e a
+filtragem dos registros da CVM são locais. A decisão de investimento, se
+houver, permanece exclusivamente com o usuário.
+
+## Licença
+
+[MIT](LICENSE) © 2026 Rafael Carvalho-Alves
