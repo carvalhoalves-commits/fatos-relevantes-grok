@@ -17,6 +17,12 @@ TIPOS_EVENTO = (
 )
 
 IMPACTOS = ("positivo", "negativo", "neutro", "incerto")
+"""Efeito potencial sobre o valor intrínseco por ação ou o caixa do acionista
+(não sobre a reação do preço da ação)."""
+
+HORIZONTES = ("curto", "médio", "longo", "indefinido")
+"""Prazo em que o efeito tende a se materializar: curto (até 12 meses),
+médio (1 a 3 anos), longo (mais de 3 anos) ou indefinido."""
 
 
 def _data_iso(valor: date | None) -> str | None:
@@ -68,6 +74,9 @@ class ResumoFato:
     tipo_evento: str = "outros"
     impacto: str = "incerto"
     justificativa_impacto: str = ""
+    horizonte: str = "indefinido"
+    evidencia: str = ""
+    evidencia_conferida: bool | None = None
     pontos_de_atencao: tuple[str, ...] = ()
     texto_documento: str | None = None
     avisos: tuple[str, ...] = field(default_factory=tuple)
@@ -79,6 +88,9 @@ class ResumoFato:
             "tipo_evento": self.tipo_evento,
             "impacto": self.impacto,
             "justificativa_impacto": self.justificativa_impacto,
+            "horizonte": self.horizonte,
+            "evidencia": self.evidencia,
+            "evidencia_conferida": self.evidencia_conferida,
             "pontos_de_atencao": list(self.pontos_de_atencao),
             "texto_documento_disponivel": bool(self.texto_documento),
             "avisos": list(self.avisos),
@@ -141,7 +153,9 @@ class Digest:
                     f"- **Assunto (CVM):** {fato.assunto or 'não informado'}",
                     f"- **Protocolo:** {fato.protocolo_entrega or 'não informado'}",
                     f"- **Tipo do evento:** {item.tipo_evento}",
-                    f"- **Possível impacto para o acionista:** {item.impacto}",
+                    f"- **Possível impacto para o acionista:** {item.impacto} "
+                    "(valor intrínseco/caixa, não preço)",
+                    f"- **Horizonte:** {item.horizonte}",
                     "",
                     "### Resumo",
                     "",
@@ -153,6 +167,15 @@ class Digest:
                     "",
                 ]
             )
+            if item.evidencia:
+                if item.evidencia_conferida is True:
+                    selo = " (trecho conferido no documento)"
+                elif item.evidencia_conferida is False:
+                    selo = " (**não localizado** no texto do documento; confira)"
+                else:
+                    selo = ""
+                linhas.append(f"**Evidência{selo}:** “{item.evidencia}”")
+                linhas.append("")
             if item.pontos_de_atencao:
                 linhas.append("### Pontos de atenção")
                 linhas.append("")

@@ -281,14 +281,49 @@ def _campo(texto: str, nome: str) -> str:
     return achado.group(1).strip() if achado else ""
 
 
+_RE_NUMERO = re.compile(r"(R\$\s?[\d.,]+(?:\s?(?:mil|milhões|milhão|bilhões|bilhão|bi|mi))?|\d+(?:,\d+)?\s?%)")
+_HORIZONTE_POR_TIPO = {
+    "dividendos/JCP": "curto",
+    "M&A": "longo",
+    "guidance": "médio",
+    "resultado": "curto",
+    "dívida": "médio",
+    "governança": "indefinido",
+    "outros": "indefinido",
+}
+
+
+def _texto_documento(texto: str) -> str:
+    marcador = "Texto do documento:"
+    if marcador not in texto:
+        return ""
+    corpo = texto.split(marcador, 1)[1].strip()
+    if corpo.startswith("(não disponível"):
+        return ""
+    return corpo
+
+
+def _evidencia(documento: str, padrao: re.Pattern[str]) -> str:
+    """Primeira frase do documento que contém o padrão, de preferência com número."""
+    frases = [f.strip() for f in re.split(r"(?<=[.;!?])\s+", " ".join(documento.split())) if f.strip()]
+    candidatas = [f for f in frases if padrao.search(f)]
+    for frase in candidatas:
+        if _RE_NUMERO.search(frase):
+            return frase[:300]
+    return candidatas[0][:300] if candidatas else ""
+
+
 def resumir_heuristicamente(texto: str) -> dict[str, Any]:
     """Classificador local e determinístico, usado apenas no modo offline."""
     assunto = _campo(texto, "Assunto") or _campo(texto, "Assunto (CVM)")
     companhia = _campo(texto, "Companhia") or _campo(texto, "Nome da companhia")
     data = _campo(texto, "Data de entrega") or _campo(texto, "Data")
     base = " ".join(parte for parte in (assunto, texto) if parte)
+    documento = _texto_documento(texto)
+    padrao = None
 
     if _RE_DIVIDENDO.search(base):
+        padrao = _RE_DIVIDENDO
         tipo = "dividendos/JCP"
         impacto = "positivo"
         justificativa = (
@@ -297,6 +332,7 @@ def resumir_heuristicamente(texto: str) -> dict[str, Any]:
             "esta classificação heurística é apenas indicativa."
         )
     elif _RE_MA.search(base):
+        padrao = _RE_MA
         tipo = "M&A"
         impacto = "incerto"
         justificativa = (
@@ -305,6 +341,7 @@ def resumir_heuristicamente(texto: str) -> dict[str, Any]:
             "que esta leitura automática não avalia."
         )
     elif _RE_GUIDANCE.search(base):
+        padrao = _RE_GUIDANCE
         tipo = "guidance"
         impacto = "incerto"
         justificativa = (
@@ -312,6 +349,7 @@ def resumir_heuristicamente(texto: str) -> dict[str, Any]:
             "anterior e com o consenso, o impacto permanece incerto."
         )
     elif _RE_RESULTADO.search(base):
+        padrao = _RE_RESULTADO
         tipo = "resultado"
         impacto = "incerto"
         justificativa = (
@@ -319,6 +357,7 @@ def resumir_heuristicamente(texto: str) -> dict[str, Any]:
             "automática não julga se o número veio acima ou abaixo do esperado."
         )
     elif _RE_DIVIDA.search(base):
+        padrao = _RE_DIVIDA
         tipo = "dívida"
         impacto = "incerto"
         justificativa = (
@@ -326,6 +365,7 @@ def resumir_heuristicamente(texto: str) -> dict[str, Any]:
             "depende de taxas, prazos e uso dos recursos."
         )
     elif _RE_GOVERNANCA.search(base):
+        padrao = _RE_GOVERNANCA
         tipo = "governança"
         impacto = "neutro"
         justificativa = (
@@ -339,6 +379,20 @@ def resumir_heuristicamente(texto: str) -> dict[str, Any]:
             "Não foi possível classificar o evento com segurança a partir do assunto "
             "e do texto disponíveis. O impacto permanece incerto."
         )
+
+    evidencia = _evidencia(documento, padrao) if (documento and padrao) else ""
+    avisos_extra: list[str] = []
+    if evidencia:
+        justificativa = f"{justificativa} Trecho do documento: \u201c{evidencia.rstrip('.')}\u201d."
+    elif impacto in ("positivo", "negativo"):
+        impacto = "incerto"
+        justificativa = (
+            f"{justificativa} Sem texto do documento para citar, o impacto fica 'incerto'."
+        )
+        avisos_extra.append("Sem texto do documento: não há trecho para fundamentar o impacto.")
+    justificativa += (
+        " O impacto refere-se ao valor intrínseco ou ao caixa do acionista, não à reação do preço."
+    )
 
     linhas_resumo = []
     if companhia:
@@ -364,11 +418,14 @@ def resumir_heuristicamente(texto: str) -> dict[str, Any]:
     ]
     avisos = [
         "Modo offline: o resumo não foi gerado pela API do Grok.",
+        *avisos_extra,
     ]
     return {
         "resumo": "\n".join(linhas_resumo[:5]),
         "tipo_evento": tipo,
         "impacto": impacto,
+        "horizonte": _HORIZONTE_POR_TIPO.get(tipo, "indefinido"),
+        "evidencia": evidencia,
         "justificativa_impacto": justificativa,
         "pontos_de_atencao": pontos,
         "avisos": avisos,

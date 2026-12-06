@@ -10,7 +10,8 @@
 - **Assunto (CVM):** Pagamento de Juros sobre Capital Proprio (JCP)
 - **Protocolo:** 099999IPE110320260000000001-00
 - **Tipo do evento:** dividendos/JCP
-- **Possível impacto para o acionista:** positivo
+- **Possível impacto para o acionista:** incerto (valor intrínseco/caixa, não preço)
+- **Horizonte:** curto
 
 ### Resumo
 
@@ -22,7 +23,7 @@ Confira o documento original antes de qualquer decisão; isto não é recomenda�
 
 ### Justificativa do impacto
 
-O comunicado trata de remuneração a acionistas (dividendos ou JCP). O impacto efetivo depende do valor, da data e da sustentabilidade do payout; esta classificação heurística é apenas indicativa.
+O comunicado trata de remuneração a acionistas (dividendos ou JCP). O impacto efetivo depende do valor, da data e da sustentabilidade do payout; esta classificação heurística é apenas indicativa. Sem texto do documento para citar, o impacto fica 'incerto'. O impacto refere-se ao valor intrínseco ou ao caixa do acionista, não à reação do preço.
 
 ### Pontos de atenção
 
@@ -34,6 +35,7 @@ O comunicado trata de remuneração a acionistas (dividendos ou JCP). O impacto 
 Avisos:
 - Download do documento omitido (--sem-documento ou modo offline sem cache).
 - Modo offline: o resumo não foi gerado pela API do Grok.
+- Sem texto do documento: não há trecho para fundamentar o impacto.
 
 ## 2. COMPANHIA FICTICIA AURORA S.A. — 2026-04-03
 
@@ -41,7 +43,8 @@ Avisos:
 - **Assunto (CVM):** Projecoes para o exercicio de 2026
 - **Protocolo:** 099999IPE030420260000000002-00
 - **Tipo do evento:** guidance
-- **Possível impacto para o acionista:** incerto
+- **Possível impacto para o acionista:** incerto (valor intrínseco/caixa, não preço)
+- **Horizonte:** médio
 
 ### Resumo
 
@@ -53,7 +56,7 @@ Confira o documento original antes de qualquer decisão; isto não é recomenda�
 
 ### Justificativa do impacto
 
-O comunicado traz projeções ou premissas. Sem comparar com o guidance anterior e com o consenso, o impacto permanece incerto.
+O comunicado traz projeções ou premissas. Sem comparar com o guidance anterior e com o consenso, o impacto permanece incerto. O impacto refere-se ao valor intrínseco ou ao caixa do acionista, não à reação do preço.
 
 ### Pontos de atenção
 

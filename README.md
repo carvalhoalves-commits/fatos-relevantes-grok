@@ -10,8 +10,9 @@ Every day, B3-listed companies file *fatos relevantes* (material facts) with the
 ### How Grok is used
 1. Downloads the official **CVM IPE open dataset** (`dados.cvm.gov.br`), filters material facts by ticker (PETR4, VALE3, BBAS3, ITUB4…), CNPJ or company name and date, with local cache and retries.
 2. Optionally extracts the filing text (PDF via `pypdf`).
-3. Sends it to **Grok (`grok-4.7`) via the xAI Chat Completions API** with `response_format: json_object` and a packaged prompt ([`prompts/resumo.txt`](src/fatos_relevantes_grok/prompts/resumo.txt)) asking for a ≤5-line summary, event type, possible shareholder impact with justification, and caveats.
-4. Outputs a Markdown digest and JSON. An **offline mode** uses a local heuristic classifier so it runs without a key.
+3. Sends it to **Grok (`grok-4.7`) via the xAI Chat Completions API** with `response_format: json_object` and a packaged prompt ([`prompts/resumo.txt`](src/fatos_relevantes_grok/prompts/resumo.txt)) asking for a ≤5-line summary, event type, possible shareholder impact (on **intrinsic value per share or shareholder cash, not price reaction**), a **time horizon** (`curto`/`médio`/`longo`/`indefinido`), the **literal excerpt or number from the filing that supports it**, a justification quoting that evidence, and caveats.
+4. **Validates Grok's answer locally:** the cited evidence must appear verbatim in the filing text (whitespace/case-insensitive), otherwise the digest flags it; a `positivo`/`negativo` call with no evidence is downgraded to `incerto`.
+5. Outputs a Markdown digest and JSON. An **offline mode** uses a local heuristic classifier so it runs without a key.
 
 ### Try it in 30 seconds (no API key needed)
 ```bash
@@ -21,7 +22,13 @@ fatos-relevantes-grok resumir --offline --sem-documento --arquivo examples/ipe-f
   --de 2026-03-01 --ate 2026-04-30 --empresa Aurora --markdown
 # live data + Grok: export XAI_API_KEY=... && fatos-relevantes-grok resumir --ticker VALE3 --de 2026-11-01
 ```
-Sample digest (fictitious data): [`examples/output/aurora-digest.md`](examples/output/aurora-digest.md) · JSON: [`aurora-digest.json`](examples/output/aurora-digest.json)
+Sample digest (fictitious data): [`examples/output/aurora-digest.md`](examples/output/aurora-digest.md) · JSON: [`aurora-digest.json`](examples/output/aurora-digest.json) · with filing text and verified evidence: [`aurora-jcp-com-documento.md`](examples/output/aurora-jcp-com-documento.md)
+
+### Changelog: improved with feedback from @grok
+**v0.2.0** — I asked [@grok](https://x.com/grok/status/2129701505829671206) on X how to improve the impact prompt. All three suggestions are implemented:
+1. New `horizonte` field: `curto` | `médio` | `longo` | `indefinido`.
+2. The justification must cite the concrete excerpt or number from the filing (`evidencia`), which the code checks against the document text.
+3. `positivo`/`negativo` now explicitly mean the potential effect on intrinsic value or shareholder cash, not the stock-price reaction.
 
 ### Built with Grok
 Designed, coded, tested and documented together with Grok (Grok Bot).
@@ -37,7 +44,10 @@ relevantes** de companhias abertas nos [dados abertos da CVM](https://dados.cvm.
 (conjunto IPE — Documentos periódicos e eventuais), opcionalmente lê o texto
 do documento ligado ao registro e pede à **API do Grok** (xAI) um resumo
 estruturado em português: até cinco linhas, tipo do evento, possível impacto
-para o acionista (com justificativa) e pontos de atenção.
+para o acionista (sobre o valor intrínseco ou o caixa, não sobre o preço),
+horizonte (curto, médio, longo ou indefinido), evidência literal do documento
+conferida pelo código, justificativa que cita essa evidência e pontos de
+atenção. Na versão 0.2.0, essas três melhorias vieram de [sugestão do @grok](https://x.com/grok/status/2129701505829671206).
 
 O resultado sai em um digest Markdown e em JSON. O modo `--offline` não chama
 a API: usa um classificador local, útil para testes e para o CSV fictício
@@ -172,7 +182,10 @@ relevante original e, se for o caso, consultar um profissional habilitado.
 ## Feito com Grok
 
 Este projeto foi desenvolvido com a ajuda do Grok (assistente Grok Bot): a
-concepção da ferramenta, o prompt de resumo, a integração com a API do Grok
+concepção da ferramenta, o prompt de resumo (refinado na versão 0.2.0 por
+[sugestão do @grok](https://x.com/grok/status/2129701505829671206): campo de
+horizonte, evidência literal do documento e impacto medido pelo valor
+intrínseco ou caixa do acionista, não pelo preço), a integração com a API do Grok
 (xAI), a leitura dos dados abertos da CVM, os testes e a documentação foram
 elaborados em colaboração com o assistente. Em modo online, a própria
 ferramenta consulta a API do Grok para resumir cada fato; a busca e a

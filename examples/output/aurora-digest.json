@@ -22,8 +22,11 @@
       },
       "resumo": "COMPANHIA FICTICIA AURORA S.A. divulgou um fato relevante.\nData de entrega na CVM: 2026-03-11.\nAssunto informado: Pagamento de Juros sobre Capital Proprio (JCP).\nResumo produzido no modo offline, por regras locais, sem consulta à API do Grok.\nConfira o documento original antes de qualquer decisão; isto não é recomendação de investimento.",
       "tipo_evento": "dividendos/JCP",
-      "impacto": "positivo",
-      "justificativa_impacto": "O comunicado trata de remuneração a acionistas (dividendos ou JCP). O impacto efetivo depende do valor, da data e da sustentabilidade do payout; esta classificação heurística é apenas indicativa.",
+      "impacto": "incerto",
+      "justificativa_impacto": "O comunicado trata de remuneração a acionistas (dividendos ou JCP). O impacto efetivo depende do valor, da data e da sustentabilidade do payout; esta classificação heurística é apenas indicativa. Sem texto do documento para citar, o impacto fica 'incerto'. O impacto refere-se ao valor intrínseco ou ao caixa do acionista, não à reação do preço.",
+      "horizonte": "curto",
+      "evidencia": "",
+      "evidencia_conferida": null,
       "pontos_de_atencao": [
         "Conferir valores, datas e condições no documento original da CVM/B3.",
         "Este resumo offline é heurístico e pode classificar o evento de forma incompleta."
@@ -31,7 +34,8 @@
       "texto_documento_disponivel": false,
       "avisos": [
         "Download do documento omitido (--sem-documento ou modo offline sem cache).",
-        "Modo offline: o resumo não foi gerado pela API do Grok."
+        "Modo offline: o resumo não foi gerado pela API do Grok.",
+        "Sem texto do documento: não há trecho para fundamentar o impacto."
       ]
     },
     {
@@ -53,7 +57,10 @@
       "resumo": "COMPANHIA FICTICIA AURORA S.A. divulgou um fato relevante.\nData de entrega na CVM: 2026-04-03.\nAssunto informado: Projecoes para o exercicio de 2026.\nResumo produzido no modo offline, por regras locais, sem consulta à API do Grok.\nConfira o documento original antes de qualquer decisão; isto não é recomendação de investimento.",
       "tipo_evento": "guidance",
       "impacto": "incerto",
-      "justificativa_impacto": "O comunicado traz projeções ou premissas. Sem comparar com o guidance anterior e com o consenso, o impacto permanece incerto.",
+      "justificativa_impacto": "O comunicado traz projeções ou premissas. Sem comparar com o guidance anterior e com o consenso, o impacto permanece incerto. O impacto refere-se ao valor intrínseco ou ao caixa do acionista, não à reação do preço.",
+      "horizonte": "médio",
+      "evidencia": "",
+      "evidencia_conferida": null,
       "pontos_de_atencao": [
         "Conferir valores, datas e condições no documento original da CVM/B3.",
         "Este resumo offline é heurístico e pode classificar o evento de forma incompleta."

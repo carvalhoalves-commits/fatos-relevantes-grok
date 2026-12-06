@@ -10,7 +10,7 @@ from typing import Any, Iterable
 
 from fatos_relevantes_grok.client import GrokClient
 from fatos_relevantes_grok.documento import texto_do_fato
-from fatos_relevantes_grok.modelos import IMPACTOS, TIPOS_EVENTO, Digest, FatoRelevante, ResumoFato
+from fatos_relevantes_grok.modelos import HORIZONTES, IMPACTOS, TIPOS_EVENTO, Digest, FatoRelevante, ResumoFato
 from fatos_relevantes_grok.prompt import carregar_prompt
 from fatos_relevantes_grok.tickers import Empresa
 
@@ -46,6 +46,37 @@ def _normalizar_impacto(valor: Any) -> tuple[str, str | None]:
         if texto == opcao:
             return opcao, None
     return "incerto", f"Impacto desconhecido ({valor!r}); classificado como 'incerto'."
+
+
+_SINONIMOS_HORIZONTE = {"medio": "médio", "curto prazo": "curto", "médio prazo": "médio",
+                        "medio prazo": "médio", "longo prazo": "longo"}
+
+
+def _normalizar_horizonte(valor: Any) -> tuple[str, str | None]:
+    texto = str(valor or "").strip().casefold()
+    texto = _SINONIMOS_HORIZONTE.get(texto, texto)
+    if texto in HORIZONTES:
+        return texto, None
+    if not texto:
+        return "indefinido", None
+    return "indefinido", f"Horizonte desconhecido ({valor!r}); classificado como 'indefinido'."
+
+
+def _compactar(texto: str) -> str:
+    texto = texto.replace("\u201c", '"').replace("\u201d", '"').replace("\u2019", "'")
+    return re.sub(r"\s+", " ", texto).strip().casefold()
+
+
+def conferir_evidencia(evidencia: str, texto_documento: str | None) -> bool | None:
+    """Confere se a evidência citada pelo modelo aparece literalmente no documento.
+
+    Devolve ``None`` quando não há texto do documento para conferir. A
+    comparação ignora espaços, quebras de linha, aspas tipográficas e caixa.
+    """
+    if not texto_documento or not evidencia.strip():
+        return None
+    alvo = _compactar(evidencia).strip(' ."\'…')
+    return bool(alvo) and alvo in _compactar(texto_documento)
 
 
 def _lista(valor: Any) -> tuple[str, ...]:
@@ -105,6 +136,22 @@ def resumir_fato(
         avisos.append(aviso_tipo)
     if aviso_impacto:
         avisos.append(aviso_impacto)
+    horizonte, aviso_horizonte = _normalizar_horizonte(carga.get("horizonte"))
+    if aviso_horizonte:
+        avisos.append(aviso_horizonte)
+    evidencia = str(carga.get("evidencia") or "").strip()
+    conferida = conferir_evidencia(evidencia, texto_documento)
+    if impacto in ("positivo", "negativo"):
+        if not evidencia:
+            avisos.append(
+                f"Impacto '{impacto}' sem evidência do documento; reclassificado como 'incerto'."
+            )
+            impacto = "incerto"
+        elif conferida is False:
+            avisos.append(
+                "A evidência citada pelo modelo não foi localizada literalmente no texto do "
+                "documento; confira a classificação no original."
+            )
     resumo = str(carga.get("resumo") or "").strip()
     return ResumoFato(
         fato=fato,
@@ -112,6 +159,9 @@ def resumir_fato(
         tipo_evento=tipo,
         impacto=impacto,
         justificativa_impacto=str(carga.get("justificativa_impacto") or "").strip(),
+        horizonte=horizonte,
+        evidencia=evidencia,
+        evidencia_conferida=conferida,
         pontos_de_atencao=_lista(carga.get("pontos_de_atencao")),
         texto_documento=texto_documento,
         avisos=tuple(avisos),
