@@ -8,9 +8,9 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Iterable
 
-from fatos_relevantes_grok.client import GrokClient
+from fatos_relevantes_grok.client import _RE_NUMERO, GrokClient
 from fatos_relevantes_grok.documento import texto_do_fato
-from fatos_relevantes_grok.modelos import HORIZONTES, IMPACTOS, TIPOS_EVENTO, Digest, FatoRelevante, ResumoFato
+from fatos_relevantes_grok.modelos import HORIZONTES, IMPACTOS, MAGNITUDES, TIPOS_EVENTO, Digest, FatoRelevante, ResumoFato
 from fatos_relevantes_grok.prompt import carregar_prompt
 from fatos_relevantes_grok.tickers import Empresa
 
@@ -60,6 +60,29 @@ def _normalizar_horizonte(valor: Any) -> tuple[str, str | None]:
     if not texto:
         return "indefinido", None
     return "indefinido", f"Horizonte desconhecido ({valor!r}); classificado como 'indefinido'."
+
+
+def _normalizar_magnitude(valor: Any) -> tuple[str, str | None]:
+    texto = str(valor or "").strip().casefold().replace(" ", "_")
+    texto = {"media": "média", "nao_quantificavel": "não_quantificável"}.get(texto, texto)
+    if texto in MAGNITUDES:
+        return texto, None
+    if not texto:
+        return "não_quantificável", None
+    return "não_quantificável", f"Magnitude desconhecida ({valor!r}); classificada como 'não_quantificável'."
+
+
+def _inicio_resumo(resumo: str, fato: FatoRelevante) -> tuple[str, str | None]:
+    """Garante que o resumo comece com o nome da companhia e a data de entrega."""
+    nome = fato.nome_companhia.strip()
+    data = fato.data_entrega.isoformat() if fato.data_entrega else ""
+    if not nome:
+        return resumo, None
+    primeira = resumo.strip().split("\n", 1)[0].casefold()
+    if primeira.startswith(nome.casefold()) and (not data or data in primeira):
+        return resumo, None
+    prefixo = f"{nome} ({data}): " if data else f"{nome}: "
+    return prefixo + resumo.strip(), "Resumo ajustado para começar com o nome da companhia e a data de entrega."
 
 
 def _compactar(texto: str) -> str:
@@ -152,7 +175,20 @@ def resumir_fato(
                 "A evidência citada pelo modelo não foi localizada literalmente no texto do "
                 "documento; confira a classificação no original."
             )
-    resumo = str(carga.get("resumo") or "").strip()
+    magnitude, aviso_magnitude = _normalizar_magnitude(carga.get("magnitude"))
+    if aviso_magnitude:
+        avisos.append(aviso_magnitude)
+    if magnitude != "não_quantificável" and not (
+        conferida is True and _RE_NUMERO.search(evidencia)
+    ):
+        avisos.append(
+            f"Magnitude '{magnitude}' sem número conferido no documento; "
+            "reclassificada como 'não_quantificável'."
+        )
+        magnitude = "não_quantificável"
+    resumo, aviso_resumo = _inicio_resumo(str(carga.get("resumo") or "").strip(), fato)
+    if aviso_resumo:
+        avisos.append(aviso_resumo)
     return ResumoFato(
         fato=fato,
         resumo=resumo,
@@ -160,6 +196,7 @@ def resumir_fato(
         impacto=impacto,
         justificativa_impacto=str(carga.get("justificativa_impacto") or "").strip(),
         horizonte=horizonte,
+        magnitude=magnitude,
         evidencia=evidencia,
         evidencia_conferida=conferida,
         pontos_de_atencao=_lista(carga.get("pontos_de_atencao")),

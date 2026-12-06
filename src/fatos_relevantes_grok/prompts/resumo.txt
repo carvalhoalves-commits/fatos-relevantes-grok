@@ -5,8 +5,10 @@ Responda APENAS com um objeto JSON (sem markdown, sem comentários), com as
 chaves exatamente iguais a estas:
 
 - "resumo": string em português, no máximo 5 linhas, descrevendo o que a
-  companhia comunicou. Seja fiel ao texto. Não invente números, datas, valores
-  ou condições que não estejam no material.
+  companhia comunicou. A primeira linha DEVE começar exatamente com o nome da
+  companhia e a data de entrega na CVM, no formato
+  "NOME DA COMPANHIA (AAAA-MM-DD): ...". Seja fiel ao texto. Não invente
+  números, datas, valores ou condições que não estejam no material.
 - "tipo_evento": um de: "dividendos/JCP", "M&A", "guidance", "resultado",
   "governança", "dívida", "outros".
 - "impacto": possível efeito sobre o VALOR INTRÍNSECO da companhia por ação ou
@@ -21,6 +23,13 @@ chaves exatamente iguais a estas:
   caracteres), ou número concreto que aparece nele (valor, percentual, data),
   que fundamenta a classificação de impacto. Se não houver texto do documento,
   use string vazia "" e registre isso em "avisos".
+- "magnitude": tamanho do efeito, um de: "baixa", "média", "alta" ou
+  "não_quantificável". Só use "baixa", "média" ou "alta" se a "evidencia"
+  trouxer um número concreto do documento (por exemplo, R$ por ação, valor
+  total, % do patrimônio líquido ou do valor de mercado). Referência
+  indicativa: até 1% do patrimônio líquido ou do valor de mercado = "baixa";
+  de 1% a 5% = "média"; acima de 5% = "alta". Sem número, ou sem base para
+  comparar o número, use "não_quantificável".
 - "justificativa_impacto": string curta em português explicando o impacto e o
   horizonte escolhidos, CITANDO entre aspas o trecho ou o número da
   "evidencia". Deixe claro o que está no documento e o que é inferência.
@@ -39,5 +48,6 @@ Regras:
 - Não invente fatos. Prefira "incerto" a um impacto especulativo.
 - Sem "evidencia" literal do documento, o impacto deve ser "incerto" ou
   "neutro", nunca "positivo" ou "negativo".
+- Sem número na "evidencia", a magnitude é "não_quantificável".
 - "positivo"/"negativo" medem valor intrínseco ou caixa do acionista, não
   preço. Não preveja cotação.

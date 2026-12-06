@@ -243,8 +243,8 @@ class MockGrokClient:
 
 
 _RE_DIVIDENDO = re.compile(
-    r"\b(dividendo|jcp|juros sobre capital|payout|remunera[cç][aã]o(?:\s+complementar)?"
-    r"\s+aos\s+acionistas|provento)\b",
+    r"\b(dividendos?|jcp|juros sobre capital|payout|remunera[cç][aã]o(?:\s+complementar)?"
+    r"\s+aos\s+acionistas|proventos?)\b",
     re.IGNORECASE,
 )
 _RE_MA = re.compile(
@@ -311,6 +311,22 @@ def _evidencia(documento: str, padrao: re.Pattern[str]) -> str:
         if _RE_NUMERO.search(frase):
             return frase[:300]
     return candidatas[0][:300] if candidatas else ""
+
+
+_RE_PERCENTUAL = re.compile(r"(\d+(?:,\d+)?)\s?%\s+(?:do|de seu|de sua|da)\s+(?:patrim[oô]nio l[ií]quido|valor de mercado|capital social)", re.IGNORECASE)
+
+
+def _magnitude(evidencia: str) -> str:
+    """Magnitude só quando a evidência traz % do PL, do valor de mercado ou do capital."""
+    achado = _RE_PERCENTUAL.search(evidencia or "")
+    if not achado:
+        return "não_quantificável"
+    valor = float(achado.group(1).replace(",", "."))
+    if valor <= 1:
+        return "baixa"
+    if valor <= 5:
+        return "média"
+    return "alta"
 
 
 def resumir_heuristicamente(texto: str) -> dict[str, Any]:
@@ -395,12 +411,10 @@ def resumir_heuristicamente(texto: str) -> dict[str, Any]:
     )
 
     linhas_resumo = []
-    if companhia:
-        linhas_resumo.append(f"{companhia} divulgou um fato relevante.")
-    else:
-        linhas_resumo.append("A companhia divulgou um fato relevante.")
+    cabecalho = companhia or "A companhia"
     if data:
-        linhas_resumo.append(f"Data de entrega na CVM: {data}.")
+        cabecalho = f"{cabecalho} ({data})"
+    linhas_resumo.append(f"{cabecalho}: divulgou um fato relevante.")
     if assunto:
         linhas_resumo.append(f"Assunto informado: {assunto}.")
     else:
@@ -424,6 +438,7 @@ def resumir_heuristicamente(texto: str) -> dict[str, Any]:
         "resumo": "\n".join(linhas_resumo[:5]),
         "tipo_evento": tipo,
         "impacto": impacto,
+        "magnitude": _magnitude(evidencia),
         "horizonte": _HORIZONTE_POR_TIPO.get(tipo, "indefinido"),
         "evidencia": evidencia,
         "justificativa_impacto": justificativa,

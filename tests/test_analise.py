@@ -61,7 +61,7 @@ def test_json_em_cerca_e_tipo_invalido() -> None:
         ' "pontos_de_atencao": [], "avisos": []}\n```'
     )
     resultado = resumir_fato(fato, cliente)
-    assert resultado.resumo == "ok"
+    assert resultado.resumo == "X: ok"
     assert resultado.tipo_evento == "outros"
     assert resultado.impacto == "incerto"
     assert any("outros" in a for a in resultado.avisos)
@@ -178,3 +178,74 @@ def test_mock_offline_sem_documento_nao_afirma_direcao() -> None:
     resultado = resumir_fato(FATO, MockGrokClient(), texto_documento=None)
     assert resultado.impacto == "incerto"
     assert resultado.evidencia == ""
+
+
+# --- Segunda rodada de sugestões do @grok (https://x.com/grok/status/2129706160299065377)
+
+FATO_DATADO = FatoRelevante(
+    cnpj_companhia="1", nome_companhia="COMPANHIA FICTICIA AURORA S.A.", assunto="JCP",
+    data_entrega=date(2026, 3, 11),
+)
+TEXTO_PCT = (
+    "A Companhia Fictícia Aurora aprovou dividendos de R$ 120 milhões, equivalentes a "
+    "3,5% do patrimônio líquido. Pagamento em 30 dias."
+)
+
+
+def test_prompt_traz_magnitude_e_inicio_do_resumo() -> None:
+    texto = carregar_prompt()
+    assert '"magnitude"' in texto
+    for opcao in ("baixa", "média", "alta", "não_quantificável"):
+        assert f'"{opcao}"' in texto
+    assert "NOME DA COMPANHIA (AAAA-MM-DD)" in texto
+    assert "dispositivo" not in texto  # o typo apontado não existe no prompt
+
+
+def test_magnitude_ancorada_em_numero_conferido() -> None:
+    cliente = MockGrokClient({"resumo": "COMPANHIA FICTICIA AURORA S.A. (2026-03-11): x",
+                              "tipo_evento": "dividendos/JCP", "impacto": "positivo",
+                              "magnitude": "média", "evidencia": "3,5% do patrimônio líquido"})
+    resultado = resumir_fato(FATO_DATADO, cliente, texto_documento=TEXTO_PCT)
+    assert resultado.magnitude == "média"
+    assert not any("Magnitude" in a for a in resultado.avisos)
+    assert resultado.para_dicionario()["magnitude"] == "média"
+
+
+@pytest.mark.parametrize(
+    ("evidencia", "texto"),
+    [("dividendos relevantes", TEXTO_PCT),           # sem número
+     ("9,9% do patrimônio líquido", TEXTO_PCT),      # número inventado
+     ("3,5% do patrimônio líquido", None)],          # sem documento para conferir
+)
+def test_magnitude_sem_numero_conferido_vira_nao_quantificavel(evidencia, texto) -> None:
+    cliente = MockGrokClient({"resumo": "x", "tipo_evento": "dividendos/JCP", "impacto": "neutro",
+                              "magnitude": "alta", "evidencia": evidencia})
+    resultado = resumir_fato(FATO_DATADO, cliente, texto_documento=texto)
+    assert resultado.magnitude == "não_quantificável"
+    assert any("Magnitude 'alta'" in a for a in resultado.avisos)
+
+
+def test_magnitude_desconhecida() -> None:
+    cliente = MockGrokClient({"resumo": "x", "tipo_evento": "outros", "impacto": "neutro", "magnitude": "enorme"})
+    resultado = resumir_fato(FATO_DATADO, cliente)
+    assert resultado.magnitude == "não_quantificável"
+    assert any("Magnitude desconhecida" in a for a in resultado.avisos)
+
+
+def test_resumo_comeca_com_companhia_e_data() -> None:
+    cliente = MockGrokClient({"resumo": "Pagará JCP.", "tipo_evento": "dividendos/JCP", "impacto": "neutro"})
+    resultado = resumir_fato(FATO_DATADO, cliente)
+    assert resultado.resumo.startswith("COMPANHIA FICTICIA AURORA S.A. (2026-03-11): ")
+    assert any("Resumo ajustado" in a for a in resultado.avisos)
+    ok = MockGrokClient({"resumo": "COMPANHIA FICTICIA AURORA S.A. (2026-03-11): pagará JCP.",
+                         "tipo_evento": "dividendos/JCP", "impacto": "neutro"})
+    resultado = resumir_fato(FATO_DATADO, ok)
+    assert not any("Resumo ajustado" in a for a in resultado.avisos)
+
+
+def test_mock_offline_magnitude_e_inicio() -> None:
+    resultado = resumir_fato(FATO_DATADO, MockGrokClient(), texto_documento=TEXTO_PCT)
+    assert resultado.magnitude == "média"
+    assert resultado.resumo.startswith("COMPANHIA FICTICIA AURORA S.A. (2026-03-11):")
+    sem_pct = resumir_fato(FATO_DATADO, MockGrokClient(), texto_documento=TEXTO_JCP)
+    assert sem_pct.magnitude == "não_quantificável"  # R$ por ação sem base de comparação

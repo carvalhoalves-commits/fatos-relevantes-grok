@@ -10,7 +10,7 @@ Every day, B3-listed companies file *fatos relevantes* (material facts) with the
 ### How Grok is used
 1. Downloads the official **CVM IPE open dataset** (`dados.cvm.gov.br`), filters material facts by ticker (PETR4, VALE3, BBAS3, ITUB4…), CNPJ or company name and date, with local cache and retries.
 2. Optionally extracts the filing text (PDF via `pypdf`).
-3. Sends it to **Grok (`grok-4.7`) via the xAI Chat Completions API** with `response_format: json_object` and a packaged prompt ([`prompts/resumo.txt`](src/fatos_relevantes_grok/prompts/resumo.txt)) asking for a ≤5-line summary, event type, possible shareholder impact (on **intrinsic value per share or shareholder cash, not price reaction**), a **time horizon** (`curto`/`médio`/`longo`/`indefinido`), the **literal excerpt or number from the filing that supports it**, a justification quoting that evidence, and caveats.
+3. Sends it to **Grok (`grok-4.7`) via the xAI Chat Completions API** with `response_format: json_object` and a packaged prompt ([`prompts/resumo.txt`](src/fatos_relevantes_grok/prompts/resumo.txt)) asking for a ≤5-line summary, event type, possible shareholder impact (on **intrinsic value per share or shareholder cash, not price reaction**), a **time horizon** (`curto`/`médio`/`longo`/`indefinido`), a **magnitude** grounded in a number from the filing, the **literal excerpt or number from the filing that supports it**, a justification quoting that evidence, and caveats.
 4. **Validates Grok's answer locally:** the cited evidence must appear verbatim in the filing text (whitespace/case-insensitive), otherwise the digest flags it; a `positivo`/`negativo` call with no evidence is downgraded to `incerto`.
 5. Outputs a Markdown digest and JSON. An **offline mode** uses a local heuristic classifier so it runs without a key.
 
@@ -22,9 +22,14 @@ fatos-relevantes-grok resumir --offline --sem-documento --arquivo examples/ipe-f
   --de 2026-03-01 --ate 2026-04-30 --empresa Aurora --markdown
 # live data + Grok: export XAI_API_KEY=... && fatos-relevantes-grok resumir --ticker VALE3 --de 2026-11-01
 ```
-Sample digest (fictitious data): [`examples/output/aurora-digest.md`](examples/output/aurora-digest.md) · JSON: [`aurora-digest.json`](examples/output/aurora-digest.json) · with filing text and verified evidence: [`aurora-jcp-com-documento.md`](examples/output/aurora-jcp-com-documento.md)
+Sample digest (fictitious data): [`examples/output/aurora-digest.md`](examples/output/aurora-digest.md) · JSON: [`aurora-digest.json`](examples/output/aurora-digest.json) · with filing text and verified evidence: [`aurora-jcp-com-documento.md`](examples/output/aurora-jcp-com-documento.md) · with magnitude from % of equity: [`aurora-dividendos-com-documento.md`](examples/output/aurora-dividendos-com-documento.md)
 
 ### Changelog: improved with feedback from @grok
+**v0.3.0** — second round of [suggestions from @grok](https://x.com/grok/status/2129706160299065377):
+1. New `magnitude` field: `baixa` | `média` | `alta` | `não_quantificável`. It must be grounded in a number from the filing (R$ per share, % of equity or market value); the code downgrades it to `não_quantificável` unless the cited evidence contains a number found verbatim in the document.
+2. The `resumo` now always starts with the company name and the CVM filing date (`NAME (YYYY-MM-DD): …`), enforced by the code.
+3. The reported "dispositivo" → "positivo" typo was checked: that word does not appear in the prompt or anywhere in the repo (a test guards it).
+
 **v0.2.0** — I asked [@grok](https://x.com/grok/status/2129701505829671206) on X how to improve the impact prompt. All three suggestions are implemented:
 1. New `horizonte` field: `curto` | `médio` | `longo` | `indefinido`.
 2. The justification must cite the concrete excerpt or number from the filing (`evidencia`), which the code checks against the document text.
@@ -45,9 +50,12 @@ relevantes** de companhias abertas nos [dados abertos da CVM](https://dados.cvm.
 do documento ligado ao registro e pede à **API do Grok** (xAI) um resumo
 estruturado em português: até cinco linhas, tipo do evento, possível impacto
 para o acionista (sobre o valor intrínseco ou o caixa, não sobre o preço),
-horizonte (curto, médio, longo ou indefinido), evidência literal do documento
+horizonte (curto, médio, longo ou indefinido), magnitude (baixa, média, alta ou
+não quantificável, sempre ancorada em número do documento), evidência literal do documento
 conferida pelo código, justificativa que cita essa evidência e pontos de
-atenção. Na versão 0.2.0, essas três melhorias vieram de [sugestão do @grok](https://x.com/grok/status/2129701505829671206).
+atenção. O resumo sempre começa com o nome da companhia e a data de entrega.
+As versões 0.2.0 e 0.3.0 incorporaram sugestões do @grok
+([1](https://x.com/grok/status/2129701505829671206), [2](https://x.com/grok/status/2129706160299065377)).
 
 O resultado sai em um digest Markdown e em JSON. O modo `--offline` não chama
 a API: usa um classificador local, útil para testes e para o CSV fictício

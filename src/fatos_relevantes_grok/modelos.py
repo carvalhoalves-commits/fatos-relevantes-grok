@@ -20,6 +20,10 @@ IMPACTOS = ("positivo", "negativo", "neutro", "incerto")
 """Efeito potencial sobre o valor intrínseco por ação ou o caixa do acionista
 (não sobre a reação do preço da ação)."""
 
+MAGNITUDES = ("baixa", "média", "alta", "não_quantificável")
+"""Tamanho do efeito, ancorado em número do documento (R$ por ação, % do PL ou
+do valor de mercado). Sem número, "não_quantificável"."""
+
 HORIZONTES = ("curto", "médio", "longo", "indefinido")
 """Prazo em que o efeito tende a se materializar: curto (até 12 meses),
 médio (1 a 3 anos), longo (mais de 3 anos) ou indefinido."""
@@ -75,6 +79,7 @@ class ResumoFato:
     impacto: str = "incerto"
     justificativa_impacto: str = ""
     horizonte: str = "indefinido"
+    magnitude: str = "não_quantificável"
     evidencia: str = ""
     evidencia_conferida: bool | None = None
     pontos_de_atencao: tuple[str, ...] = ()
@@ -89,6 +94,7 @@ class ResumoFato:
             "impacto": self.impacto,
             "justificativa_impacto": self.justificativa_impacto,
             "horizonte": self.horizonte,
+            "magnitude": self.magnitude,
             "evidencia": self.evidencia,
             "evidencia_conferida": self.evidencia_conferida,
             "pontos_de_atencao": list(self.pontos_de_atencao),
@@ -156,6 +162,7 @@ class Digest:
                     f"- **Possível impacto para o acionista:** {item.impacto} "
                     "(valor intrínseco/caixa, não preço)",
                     f"- **Horizonte:** {item.horizonte}",
+                    f"- **Magnitude:** {item.magnitude.replace('_', ' ')}",
                     "",
                     "### Resumo",
                     "",

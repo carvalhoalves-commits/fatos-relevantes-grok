@@ -20,11 +20,12 @@
         "versao": 1,
         "link_download": "https://example.invalid/doc/aurora-jcp"
       },
-      "resumo": "COMPANHIA FICTICIA AURORA S.A. divulgou um fato relevante.\nData de entrega na CVM: 2026-03-11.\nAssunto informado: Pagamento de Juros sobre Capital Proprio (JCP).\nResumo produzido no modo offline, por regras locais, sem consulta à API do Grok.\nConfira o documento original antes de qualquer decisão; isto não é recomendação de investimento.",
+      "resumo": "COMPANHIA FICTICIA AURORA S.A. (2026-03-11): divulgou um fato relevante.\nAssunto informado: Pagamento de Juros sobre Capital Proprio (JCP).\nResumo produzido no modo offline, por regras locais, sem consulta à API do Grok.\nConfira o documento original antes de qualquer decisão; isto não é recomendação de investimento.",
       "tipo_evento": "dividendos/JCP",
       "impacto": "incerto",
       "justificativa_impacto": "O comunicado trata de remuneração a acionistas (dividendos ou JCP). O impacto efetivo depende do valor, da data e da sustentabilidade do payout; esta classificação heurística é apenas indicativa. Sem texto do documento para citar, o impacto fica 'incerto'. O impacto refere-se ao valor intrínseco ou ao caixa do acionista, não à reação do preço.",
       "horizonte": "curto",
+      "magnitude": "não_quantificável",
       "evidencia": "",
       "evidencia_conferida": null,
       "pontos_de_atencao": [
@@ -54,11 +55,12 @@
         "versao": 1,
         "link_download": "https://example.invalid/doc/aurora-guidance"
       },
-      "resumo": "COMPANHIA FICTICIA AURORA S.A. divulgou um fato relevante.\nData de entrega na CVM: 2026-04-03.\nAssunto informado: Projecoes para o exercicio de 2026.\nResumo produzido no modo offline, por regras locais, sem consulta à API do Grok.\nConfira o documento original antes de qualquer decisão; isto não é recomendação de investimento.",
+      "resumo": "COMPANHIA FICTICIA AURORA S.A. (2026-04-03): divulgou um fato relevante.\nAssunto informado: Projecoes para o exercicio de 2026.\nResumo produzido no modo offline, por regras locais, sem consulta à API do Grok.\nConfira o documento original antes de qualquer decisão; isto não é recomendação de investimento.",
       "tipo_evento": "guidance",
       "impacto": "incerto",
       "justificativa_impacto": "O comunicado traz projeções ou premissas. Sem comparar com o guidance anterior e com o consenso, o impacto permanece incerto. O impacto refere-se ao valor intrínseco ou ao caixa do acionista, não à reação do preço.",
       "horizonte": "médio",
+      "magnitude": "não_quantificável",
       "evidencia": "",
       "evidencia_conferida": null,
       "pontos_de_atencao": [

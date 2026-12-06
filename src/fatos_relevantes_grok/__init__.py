@@ -2,10 +2,10 @@
 
 from fatos_relevantes_grok.analise import resumir, resumir_fatos
 from fatos_relevantes_grok.client import HttpGrokClient, MockGrokClient
-from fatos_relevantes_grok.modelos import HORIZONTES, IMPACTOS, TIPOS_EVENTO, Digest, FatoRelevante, ResumoFato
+from fatos_relevantes_grok.modelos import HORIZONTES, IMPACTOS, MAGNITUDES, TIPOS_EVENTO, Digest, FatoRelevante, ResumoFato
 from fatos_relevantes_grok.tickers import Empresa, resolver
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = [
     "Digest",
     "Empresa",
@@ -13,6 +13,7 @@ __all__ = [
     "HORIZONTES",
     "HttpGrokClient",
     "IMPACTOS",
+    "MAGNITUDES",
     "MockGrokClient",
     "ResumoFato",
     "TIPOS_EVENTO",

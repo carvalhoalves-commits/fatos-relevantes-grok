@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fatos-relevantes-grok"
-version = "0.2.0"
+version = "0.3.0"
 description = "Resume fatos relevantes de companhias da B3 com a API do Grok e os dados abertos da CVM."
 readme = "README.md"
 license = { file = "LICENSE" }

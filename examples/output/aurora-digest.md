@@ -12,11 +12,11 @@
 - **Tipo do evento:** dividendos/JCP
 - **Possível impacto para o acionista:** incerto (valor intrínseco/caixa, não preço)
 - **Horizonte:** curto
+- **Magnitude:** não quantificável
 
 ### Resumo
 
-COMPANHIA FICTICIA AURORA S.A. divulgou um fato relevante.
-Data de entrega na CVM: 2026-03-11.
+COMPANHIA FICTICIA AURORA S.A. (2026-03-11): divulgou um fato relevante.
 Assunto informado: Pagamento de Juros sobre Capital Proprio (JCP).
 Resumo produzido no modo offline, por regras locais, sem consulta à API do Grok.
 Confira o documento original antes de qualquer decisão; isto não é recomendação de investimento.
@@ -45,11 +45,11 @@ Avisos:
 - **Tipo do evento:** guidance
 - **Possível impacto para o acionista:** incerto (valor intrínseco/caixa, não preço)
 - **Horizonte:** médio
+- **Magnitude:** não quantificável
 
 ### Resumo
 
-COMPANHIA FICTICIA AURORA S.A. divulgou um fato relevante.
-Data de entrega na CVM: 2026-04-03.
+COMPANHIA FICTICIA AURORA S.A. (2026-04-03): divulgou um fato relevante.
 Assunto informado: Projecoes para o exercicio de 2026.
 Resumo produzido no modo offline, por regras locais, sem consulta à API do Grok.
 Confira o documento original antes de qualquer decisão; isto não é recomendação de investimento.
